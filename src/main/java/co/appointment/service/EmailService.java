@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 @Service
 @Slf4j
@@ -31,6 +32,9 @@ public class EmailService {
 
     private MimeMessage getMimeMessage(final String toEmailAddress, final String subject, final String body)
             throws MessagingException {
+        if (!StringUtils.hasText(mailSettings.getFromAddress())) {
+            throw new IllegalArgumentException("From email address cannot be null or empty or blank");
+        }
         MimeMessage message = javaMailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
         helper.setFrom(mailSettings.getFromAddress());
