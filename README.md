@@ -58,11 +58,10 @@ Before running the application locally, ensure the following are installed and r
 2. **Apache Maven 3.9+** (or use the included `./mvnw` wrapper).
 3. **Internal Maven Artifacts:** Access to the repository hosting `appointment-system-shared` (`1.0.0`) and `code-format` (`1.0.0`).
 4. **Infrastructure Dependencies:**
-  * **Spring Cloud Config Server** running at `http://localhost:8888`
-  * **Apache Kafka** broker (configured via Config Server)
-  * **Upstream gRPC Services:** Appointment, Branch, and Auth services
-  * **SMTP Server** (configured via Config Server for `spring-boot-starter-mail`)
-
+    * **Spring Cloud Config Server** running at `http://localhost:8888`
+    * **Apache Kafka** broker (configured via Config Server)
+    * **Upstream gRPC Services:** Appointment, Branch, and Auth services
+    * **SMTP Server** (configured via Config Server for `spring-boot-starter-mail`)
 ---
 
 ## Running the Application
