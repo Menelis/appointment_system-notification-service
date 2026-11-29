@@ -3,6 +3,8 @@ package co.appointment.service;
 import static co.appointment.shared.constant.SharedConstants.APPOINTMENT_SYSTEM_EMAIL_FOOTER;
 import static co.appointment.shared.util.SharedObjectUtils.returnEmptyIfNullOrBlank;
 
+import co.appointment.channel.NotificationDispatcher;
+import co.appointment.channel.payload.EmailNotification;
 import co.appointment.config.AppConfigProperties;
 import co.appointment.service.grpc.client.GrpcAppointmentService;
 import co.appointment.service.grpc.client.GrpcAuthService;
@@ -29,7 +31,7 @@ public class AppointmentService {
     private final GrpcAppointmentService grpcAppointmentService;
     private final GrpcAuthService grpcAuthService;
     private final AppConfigProperties configProperties;
-    private final EmailService emailService;
+    private final NotificationDispatcher notificationDispatcher;
 
     public void handlePendingConfirmation(
             final ConsumerRecord<String, byte[]> record, final String eventType, final String xCorrelationId) {
@@ -44,7 +46,11 @@ public class AppointmentService {
                 configProperties.getMessageTemplate().getPendingConfirmationTemplate(),
                 eventType);
 
-        emailService.sendMail(userSummary.email(), getMessageSubject(appointmentEvent.getReferenceNo()), messageBody);
+        notificationDispatcher.sendEmail(EmailNotification.builder()
+                .to(userSummary.email())
+                .subject(getMessageSubject(appointmentEvent.getReferenceNo()))
+                .body(messageBody)
+                .build());
     }
 
     public void handleConfirmed(
@@ -60,7 +66,11 @@ public class AppointmentService {
                 configProperties.getMessageTemplate().getConfirmedTemplate(),
                 eventType);
 
-        emailService.sendMail(userSummary.email(), getMessageSubject(appointmentEvent.getReferenceNo()), messageBody);
+        notificationDispatcher.sendEmail(EmailNotification.builder()
+                .to(userSummary.email())
+                .subject(getMessageSubject(appointmentEvent.getReferenceNo()))
+                .body(messageBody)
+                .build());
     }
 
     static String getMessageSubject(final String referenceNo) {
@@ -88,8 +98,11 @@ public class AppointmentService {
         if (log.isTraceEnabled()) {
             log.trace("Event Type=[{}] message Body=[{}]", eventType, messageBody);
         }
-
-        emailService.sendMail(userSummary.email(), getMessageSubject(appointmentEvent.getReferenceNo()), messageBody);
+        notificationDispatcher.sendEmail(EmailNotification.builder()
+                .to(userSummary.email())
+                .subject(getMessageSubject(appointmentEvent.getReferenceNo()))
+                .body(messageBody)
+                .build());
     }
 
     String getMessageBody(

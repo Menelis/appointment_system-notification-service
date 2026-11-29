@@ -4,6 +4,8 @@ import static co.appointment.shared.constant.EmailConstants.PASSWORD_RESET_SUBJE
 import static co.appointment.shared.constant.EmailConstants.VERIFY_EMAIL_SUBJECT;
 import static co.appointment.shared.constant.SharedConstants.APPOINTMENT_SYSTEM_EMAIL_FOOTER;
 
+import co.appointment.channel.NotificationDispatcher;
+import co.appointment.channel.payload.EmailNotification;
 import co.appointment.config.AppConfigProperties;
 import co.appointment.service.grpc.client.GrpcAuthService;
 import co.appointment.shared.event.AuthEvent;
@@ -22,7 +24,7 @@ public class AuthNotificationService {
 
     private final JsonMapper jsonMapper;
     private final GrpcAuthService grpcAuthService;
-    private final EmailService emailService;
+    private final NotificationDispatcher notificationDispatcher;
     private final AppConfigProperties configProperties;
 
     public void handlePasswordReset(final ConsumerRecord<String, byte[]> record, final String xCorrelationId) {
@@ -38,7 +40,11 @@ public class AuthNotificationService {
         if (log.isTraceEnabled()) {
             log.trace("Password Reset Email=[{}]", emailBody);
         }
-        emailService.sendMail(userSummary.email(), PASSWORD_RESET_SUBJECT, emailBody);
+        notificationDispatcher.sendEmail(EmailNotification.builder()
+                .to(userSummary.email())
+                .subject(PASSWORD_RESET_SUBJECT)
+                .body(emailBody)
+                .build());
     }
 
     String getPasswordResetEmailBody(
@@ -81,7 +87,11 @@ public class AuthNotificationService {
         if (log.isTraceEnabled()) {
             log.trace("Email Body=[{}]", emailBody);
         }
-        emailService.sendMail(userSummary.email(), VERIFY_EMAIL_SUBJECT, emailBody);
+        notificationDispatcher.sendEmail(EmailNotification.builder()
+                .to(userSummary.email())
+                .subject(VERIFY_EMAIL_SUBJECT)
+                .body(emailBody)
+                .build());
     }
 
     String getEmailVerificationEmailBody(
