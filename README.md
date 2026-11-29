@@ -1,80 +1,81 @@
-# Appointment Notification Service
-- The service responsible for sending notifications in and out of appointment system.
-- It consumes the events from event streaming service [Kafka](https://kafka.apache.org/) topic.
-- It consumes events with the following headers values:
-  - header-key - ``eventType``
-  - header-values:
-    - ``verifyEmail`` - This email content sent to user during registration process to verify email.
-    - ``bookingConfirmed`` - The mail content sent to customer once the booking has been confirmed by the branch admin.
-    - ``bookingPendingConfirmed`` - The mail send to customer after making an appointment to confirm the booking.
-    - ``bookingCancelled`` - The email send to customer when the booking is cancelled either by user or admin
-- The structure of email event that is sent by microservices look like this:
-```json
-{
- "recipientEmail": "1@email.com,2@email.com",
-  "subject": "Booking - {reference No}",
-  "body": "...................",
-  "isBodyEncrypted": false
-} 
-```
-### Existing public Docker Image
-- There is an already existing public image you can use without building the new one if you not making code changes:
-  - Image - ```docker.io/menelismthembu12/appointment-auth-server```
-  - Tag - ```1.0.2```
-- The service allows config to be externalized using config-server.
+# Notification Service (`notification-service`)
 
-- Config file(YAML)
-```yaml
-infrastructure:
-  env: dev
-spring:
-  kafka:
-    bootstrap-servers:
-      - broker-1
-      - broker-2
-      - ......
-    consumer:
-      enable-auto-commit: false
-      isolation-level: read_committed
-      group-id: ${infrastructure.env}-appointment-notification-group
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      auto-offset-reset: earliest
-      max-poll-records: 10
-      properties:
-        max.poll.interval.ms: 600000
-    listener:
-      ack-mode: manual_immediate
-      concurrency: 1
-      auto-startup: true
-    properties:
-      security.protocol: PLAINTEXT
-      sasl.mechanism: PLAIN
-  mail:
-    host: {your host here}
-    port: {your port here}
-    # The below might not be needed of you are using outgoing mail. Not tested it yet
-    username: "{your mail usernane}"
-    password: "{your mail password}"
-    properties:
-      mail.smtp.auth: true
-      mail.smtp.starttls.enable: true
-      mail.debug: true
-app:
-  kafka:
-    consumer:
-      topic:
-        name: ${infrastructure.env}-appointment-system-notifications
-        topic-header-filter:
-          header-key: eventType
-          header-values:
-            - verifyEmail
-            - bookingConfirmed
-            - bookingPendingConfirmed
-            - bookingCancelled
-  # This must be stored in vault store
-  encryption-key: {Your encryption key her} # AES 256 Encryption Key
-  mail:
-    from:
-      from-address: ${spring.mail.username}
+**Version:** `2.0.0`  
+**Group ID:** `co.appointment`
+
+Appointment system notification service responsible for consuming asynchronous events, enriching payload data via gRPC microservices, and dispatching templated email notifications across the Appointment System ecosystem.
+
+---
+
+## Core Capabilities
+
+### 1. Event-Driven Kafka Consumption (`KafkaConsumer`)
+* Listens to `${app.kafka.consumer.topic.name}` using manual acknowledgment (`Acknowledgment`) and a custom `filterStrategy`.
+* Routes messages based on the `eventType` Kafka header while propagating `X-Correlation-ID` for end-to-end request tracing.
+* Handles the following domain events:
+  * **`BOOKING_PENDING_CONFIRMATION_EVENT`** — Triggers a pending confirmation notification email.
+  * **`BOOKING_CONFIRMED_EVENT`** — Triggers a booking confirmation notification email.
+  * **`BOOKING_CANCELLED_EVENT`** — Triggers a booking cancellation notification email including the cancellation reason.
+  * **`PASSWORD_RESET_EVENT`** — Triggers a password reset email with a tokenized recovery link.
+  * **`VERIFY_EMAIL_EVENT`** — Triggers an account verification email with a tokenized confirmation link.
+
+### 2. Inter-Service Data Enrichment via gRPC
+Because incoming Kafka events carry lightweight identifiers (`referenceNo`, `email`, `tokenType`), the service queries upstream microservices via gRPC to hydrate full notification context before rendering templates:
+* **Appointment Service (`GrpcAppointmentService`):** Fetches appointment details (`appointmentDate`, time slot, status, `branchId`, `customerId`, and `cancellationReason`) by reference number.
+* **Branch Service (`GrpcBranchService`):** Retrieves branch details (branch name, physical address, email, landline, and fax number) to include in appointment emails.
+* **Auth Service (`GrpcAuthService`):** Looks up user profiles (full name and email address) by user ID or email, and fetches active verification tokens for authentication workflows.
+
+### 3. Templated Email Dispatch (`AppointmentService` & `AuthNotificationService`)
+* Formats HTML email bodies dynamically using externalized templates from `AppConfigProperties` alongside standardized system footers and branch contact blocks.
+* **Appointment Notifications:** Sends emails with subject `Appointment - <referenceNo>`, formatting slot windows (`slotStart - slotEnd`, defaulting to `"Any time"` when unspecified) and branch contact details.
+* **Authentication Notifications:** Generates deep links to `${app.url}/account/reset-password` and `${app.url}/account/confirm-email` embedded with the user's email and verification token.
+
+---
+
+## Tech Stack & Dependencies
+
+* **Language:** Java 25
+* **Framework:** Spring Boot `4.1.2`
+* **Cloud Ecosystem:** Spring Cloud `2025.1.4`
+* **Build Tool:** Apache Maven
+* **Messaging:** Apache Kafka (`spring-boot-starter-kafka`)
+* **RPC / Inter-Service Communication:** gRPC Client (`spring-boot-starter-grpc-client`)
+* **Email Delivery:** Spring Mail (`spring-boot-starter-mail`)
+* **Configuration Management:** Spring Cloud Config Client (`spring-cloud-starter-config`)
+* **Observability:** Spring Boot Actuator (`spring-boot-starter-actuator`) with Kubernetes Liveness & Readiness probes enabled
+* **Shared Libraries:** `co.appointment.shared:appointment-system-shared:1.0.0`
+* **Code Quality & Formatting:**
+  * **Spotless** (`3.10.4`) with Palantir Java Format (`2.102.0`) and POM sorting
+  * **Maven Checkstyle** (`3.6.0`) enforced via `za.co:code-format:1.0.0` (`custom_check_style.xml`)
+
+---
+
+## Prerequisites
+
+Before running the application locally, ensure the following are installed and running:
+
+1. **JDK 25** installed and configured on your `PATH`.
+2. **Apache Maven 3.9+** (or use the included `./mvnw` wrapper).
+3. **Internal Maven Artifacts:** Access to the repository hosting `appointment-system-shared` (`1.0.0`) and `code-format` (`1.0.0`).
+4. **Infrastructure Dependencies:**
+  * **Spring Cloud Config Server** running at `http://localhost:8888`
+  * **Apache Kafka** broker (configured via Config Server)
+  * **Upstream gRPC Services:** Appointment, Branch, and Auth services
+  * **SMTP Server** (configured via Config Server for `spring-boot-starter-mail`)
+
+---
+
+## Running the Application
+
+### Windows
+```shell
+SET SPRING_PROFILES_ACTIVE=default
+SET SPRING_CLOUD_CONFIG_LABEL=dev
+mvn spring-boot:run
+```
+### Linux / macOS
+```shell
+export SPRING_PROFILES_ACTIVE=default
+export SPRING_CLOUD_CONFIG_LABEL=dev
+mvn spring-boot:run
 ```
