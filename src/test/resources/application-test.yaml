@@ -37,9 +37,10 @@ spring:
 
 app:
   kafka:
-    consumer:
-      topic:
-        name: ${infrastructure.env}-appointment-system-notifications
+    topic:
+      incoming:
+        topic-name: ${infrastructure.env}-appointment-system-notifications
+        dlt-topic: ${app.kafka.topic.incoming.topic-name}-dlt
         topic-header-filter:
           header-key: eventType
           header-values:
@@ -47,6 +48,6 @@ app:
             - bookingConfirmed
             - bookingPendingConfirmed
             - bookingCancelled
-  encryption-key: ""
+
   mail:
     from-address: ${spring.mail.username}
