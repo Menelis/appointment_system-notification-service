@@ -18,6 +18,7 @@
         <spring-cloud.version>2025.1.4</spring-cloud.version>
         <appointment-system-shared.version>1.0.0</appointment-system-shared.version>
         <code-format.version>1.0.0</code-format.version>
+        <aws-msk-iam-auth.version>2.4.0</aws-msk-iam-auth.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -62,7 +63,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-grpc-client</artifactId>
         </dependency>
-
+        <dependency>
+            <groupId>software.amazon.msk</groupId>
+            <artifactId>aws-msk-iam-auth</artifactId>
+            <version>${aws-msk-iam-auth.version}</version>
+        </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
