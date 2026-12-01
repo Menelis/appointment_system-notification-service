@@ -46,12 +46,21 @@ public class AppointmentService {
                 configProperties.getMessageTemplate().getPendingConfirmationTemplate(),
                 eventType);
 
-        notificationDispatcher.sendEmail(EmailNotification.builder()
-                .to(userSummary.email())
-                .subject(getMessageSubject(appointmentEvent.getReferenceNo()))
-                .body(messageBody)
-                .xCorrelationId(xCorrelationId)
-                .build());
+        sendMailNotification(appointmentEvent.getReferenceNo(), userSummary.email(), record, messageBody);
+    }
+    private void sendMailNotification(final String referenceNo,
+                                      final String toEmailAddress,
+                                      final ConsumerRecord<String, byte[]> record,
+                                      final String messageBody) {
+        try {
+            notificationDispatcher.sendEmail(EmailNotification.builder()
+                            .to(toEmailAddress)
+                            .subject(getMessageSubject(referenceNo))
+                            .body(messageBody)
+                    .build());
+        } catch (Exception exception) {
+            //TODO:DLT
+        }
     }
 
     public void handleConfirmed(
@@ -67,12 +76,10 @@ public class AppointmentService {
                 configProperties.getMessageTemplate().getConfirmedTemplate(),
                 eventType);
 
-        notificationDispatcher.sendEmail(EmailNotification.builder()
-                .to(userSummary.email())
-                .subject(getMessageSubject(appointmentEvent.getReferenceNo()))
-                .body(messageBody)
-                .xCorrelationId(xCorrelationId)
-                .build());
+        sendMailNotification(appointmentEvent.getReferenceNo(),
+                userSummary.email(),
+                record,
+                messageBody);
     }
 
     static String getMessageSubject(final String referenceNo) {
@@ -100,12 +107,10 @@ public class AppointmentService {
         if (log.isTraceEnabled()) {
             log.trace("Event Type=[{}] message Body=[{}]", eventType, messageBody);
         }
-        notificationDispatcher.sendEmail(EmailNotification.builder()
-                .to(userSummary.email())
-                .subject(getMessageSubject(appointmentEvent.getReferenceNo()))
-                .body(messageBody)
-                .xCorrelationId(xCorrelationId)
-                .build());
+        sendMailNotification(appointmentEvent.getReferenceNo(),
+                userSummary.email(),
+                record,
+                messageBody);
     }
 
     String getMessageBody(
