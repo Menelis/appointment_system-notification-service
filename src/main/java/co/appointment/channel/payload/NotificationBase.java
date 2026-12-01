@@ -8,5 +8,4 @@ import lombok.SuperBuilder;
 public abstract class NotificationBase {
     private String to;
     private String body;
-    private String xCorrelationId;
 }
