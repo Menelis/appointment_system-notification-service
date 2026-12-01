@@ -45,26 +45,15 @@ public class NotificationDispatcher {
         NotificationChannel<T> channel = (NotificationChannel<T>) channelsByType.get(channelType);
 
         if (channel == null) {
-            log.warn("No NotificationChannel registered for type=[{}]", channelType);
-            return;
+            throw new IllegalArgumentException("No NotificationChannel registered for type=[%s]".formatted(channelType));
         }
         if (!payloadType.isInstance(payload)) {
-            log.warn("Invalid payload type for channel=[{}]", channelType);
-            return;
+            throw new IllegalArgumentException("Invalid payload type for channel=[%s]".formatted(channelType));
         }
         if (!channel.supports(payload)) {
-            if (log.isTraceEnabled()) {
-                log.trace(
-                        "Skipping channel=[{}] because payload lacks required fields. Payload=[{}]",
-                        channelType,
-                        payload);
-            }
-            return;
+            throw new IllegalArgumentException("Skipping channel=[%s] because payload lacks required fields. Payload=[%s]"
+                    .formatted(channelType, payload));
         }
-        try {
-            channel.send(payload);
-        } catch (final Exception exception) {
-            log.error("Failed to send notification via channel=[{}]", channelType, exception);
-        }
+        channel.send(payload);
     }
 }
