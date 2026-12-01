@@ -18,8 +18,7 @@ public class NotificationDispatcher {
 
     private final Map<NotificationChannelType, NotificationChannel<?>> channelsByType;
 
-    public NotificationDispatcher(
-            final List<NotificationChannel<?>> notificationChannels) {
+    public NotificationDispatcher(final List<NotificationChannel<?>> notificationChannels) {
         this.channelsByType = new EnumMap<>(NotificationChannelType.class);
         for (final NotificationChannel<?> channel : notificationChannels) {
             this.channelsByType.putIfAbsent(channel.channelType(), channel);
@@ -45,14 +44,16 @@ public class NotificationDispatcher {
         NotificationChannel<T> channel = (NotificationChannel<T>) channelsByType.get(channelType);
 
         if (channel == null) {
-            throw new IllegalArgumentException("No NotificationChannel registered for type=[%s]".formatted(channelType));
+            throw new IllegalArgumentException(
+                    "No NotificationChannel registered for type=[%s]".formatted(channelType));
         }
         if (!payloadType.isInstance(payload)) {
             throw new IllegalArgumentException("Invalid payload type for channel=[%s]".formatted(channelType));
         }
         if (!channel.supports(payload)) {
-            throw new IllegalArgumentException("Skipping channel=[%s] because payload lacks required fields. Payload=[%s]"
-                    .formatted(channelType, payload));
+            throw new IllegalArgumentException(
+                    "Skipped channel=[%s] because payload lacks required fields. Payload=[%s]"
+                            .formatted(channelType, payload));
         }
         channel.send(payload);
     }
