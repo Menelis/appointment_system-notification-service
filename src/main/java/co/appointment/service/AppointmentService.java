@@ -50,6 +50,7 @@ public class AppointmentService {
                 .to(userSummary.email())
                 .subject(getMessageSubject(appointmentEvent.getReferenceNo()))
                 .body(messageBody)
+                .xCorrelationId(xCorrelationId)
                 .build());
     }
 
@@ -70,6 +71,7 @@ public class AppointmentService {
                 .to(userSummary.email())
                 .subject(getMessageSubject(appointmentEvent.getReferenceNo()))
                 .body(messageBody)
+                .xCorrelationId(xCorrelationId)
                 .build());
     }
 
@@ -102,6 +104,7 @@ public class AppointmentService {
                 .to(userSummary.email())
                 .subject(getMessageSubject(appointmentEvent.getReferenceNo()))
                 .body(messageBody)
+                .xCorrelationId(xCorrelationId)
                 .build());
     }
 
