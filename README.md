@@ -10,7 +10,7 @@ Appointment system notification service responsible for consuming asynchronous e
 ## Core Capabilities
 
 ### 1. Event-Driven Kafka Consumption (`KafkaConsumer`)
-* Listens to `${app.kafka.consumer.topic.name}` using manual acknowledgment (`Acknowledgment`) and a custom `filterStrategy`.
+* Listens to `${app.kafka.topic.incoming.topic-name}` using manual acknowledgment (`Acknowledgment`) and a custom `filterStrategy`.
 * Routes messages based on the `eventType` Kafka header while propagating `X-Correlation-ID` for end-to-end request tracing.
 * Handles the following domain events:
   * **`BOOKING_PENDING_CONFIRMATION_EVENT`** — Triggers a pending confirmation notification email.
@@ -30,6 +30,9 @@ Because incoming Kafka events carry lightweight identifiers (`referenceNo`, `ema
 * **Appointment Notifications:** Sends emails with subject `Appointment - <referenceNo>`, formatting slot windows (`slotStart - slotEnd`, defaulting to `"Any time"` when unspecified) and branch contact details.
 * **Authentication Notifications:** Generates deep links to `${app.url}/account/reset-password` and `${app.url}/account/confirm-email` embedded with the user's email and verification token.
 
+### 4. Dead Letter Topic (DLT) Error Handling (`KafkaProducerService`)
+* Wraps email dispatch calls (`NotificationDispatcher.sendEmail`) in both `AppointmentService` and `AuthNotificationService` to prevent transient or permanent SMTP failures from blocking consumer offset progression.
+* When an exception occurs during email delivery, publishes the original domain event (`AppointmentEvent` or `AuthEvent`), raw consumer record metadata, and exception details to `${app.kafka.topic.incoming.dlt-topic}` via `KafkaUtils.sendDLTEvent` with event type `notificationMailFailed`.
 ---
 
 ## Tech Stack & Dependencies
