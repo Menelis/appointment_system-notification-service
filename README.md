@@ -65,16 +65,6 @@ Before running the application locally, ensure the following are installed and r
 ---
 
 ## Running the Application
-
-### Windows
 ```shell
-SET SPRING_PROFILES_ACTIVE=default
-SET SPRING_CLOUD_CONFIG_LABEL=dev
-mvn spring-boot:run
-```
-### Linux / macOS
-```shell
-export SPRING_PROFILES_ACTIVE=default
-export SPRING_CLOUD_CONFIG_LABEL=dev
 mvn spring-boot:run
 ```
