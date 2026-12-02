@@ -13,7 +13,7 @@ spring:
   application:
     name: @project.artifactId@
   config:
-    import: configserver:http://localhost:8888
+    import: optional:configserver:http://localhost:8888
 
 server:
   port: 9007

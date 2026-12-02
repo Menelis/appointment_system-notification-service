@@ -31,7 +31,7 @@ public class KafkaConfig {
     @Bean
     public RecordFilterStrategy<String, String> filterStrategy(final AppConfigProperties appConfigProperties) {
         final AppConfigProperties.TopicHeaderFilter topicHeaderFilter =
-                appConfigProperties.getKafka().getConsumer().getTopic().getTopicHeaderFilter();
+                appConfigProperties.getKafka().getTopic().getIncoming().getTopicHeaderFilter();
         return new HeaderRecordFilterStrategy(topicHeaderFilter.getHeaderKey(), topicHeaderFilter.getHeaderValues());
     }
 }
