@@ -1,14 +1,18 @@
 package co.appointment.service;
 
+import static co.appointment.service.AppointmentService.MAIL_NOTIFICATION_FAILED_EVENT_TYPE;
 import static co.appointment.shared.constant.EmailConstants.PASSWORD_RESET_SUBJECT;
 import static co.appointment.shared.constant.EmailConstants.VERIFY_EMAIL_SUBJECT;
 import static co.appointment.shared.constant.SharedConstants.APPOINTMENT_SYSTEM_EMAIL_FOOTER;
+import static co.appointment.shared.util.KafkaUtils.sendDLTEvent;
 
 import co.appointment.channel.NotificationDispatcher;
 import co.appointment.channel.payload.EmailNotification;
 import co.appointment.config.AppConfigProperties;
+import co.appointment.kafka.KafkaProducerService;
 import co.appointment.service.grpc.client.GrpcAuthService;
 import co.appointment.shared.event.AuthEvent;
+import co.appointment.shared.event.DomainEvent;
 import co.appointment.shared.record.UserSummary;
 import co.appointment.shared.record.VerificationTokenSummary;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +30,7 @@ public class AuthNotificationService {
     private final GrpcAuthService grpcAuthService;
     private final NotificationDispatcher notificationDispatcher;
     private final AppConfigProperties configProperties;
+    private final KafkaProducerService kafkaProducerService;
 
     public void handlePasswordReset(final ConsumerRecord<String, byte[]> record, final String xCorrelationId) {
         AuthEvent authEvent = jsonMapper.readValue(record.value(), AuthEvent.class);
@@ -36,15 +41,35 @@ public class AuthNotificationService {
         UserSummary userSummary = getUserSummary(authEvent);
         VerificationTokenSummary verificationTokenSummary = getVerificationTokenSummary(authEvent);
 
-        String emailBody = getPasswordResetEmailBody(userSummary, verificationTokenSummary);
+        String messageBody = getPasswordResetEmailBody(userSummary, verificationTokenSummary);
         if (log.isTraceEnabled()) {
-            log.trace("Password Reset Email=[{}]", emailBody);
+            log.trace("Password Reset Email=[{}]", messageBody);
         }
-        notificationDispatcher.sendEmail(EmailNotification.builder()
-                .to(userSummary.email())
-                .subject(PASSWORD_RESET_SUBJECT)
-                .body(emailBody)
-                .build());
+        sendMailNotification(userSummary.email(), PASSWORD_RESET_SUBJECT, messageBody, record, authEvent);
+    }
+
+    private <T extends DomainEvent> void sendMailNotification(
+            final String toEmailAddress,
+            final String subject,
+            final String messageBody,
+            final ConsumerRecord<String, byte[]> record,
+            final T event) {
+        try {
+            notificationDispatcher.sendEmail(EmailNotification.builder()
+                    .to(toEmailAddress)
+                    .subject(subject)
+                    .body(messageBody)
+                    .build());
+        } catch (Exception exception) {
+            log.error(exception.getMessage(), exception);
+            sendDLTEvent(
+                    event,
+                    configProperties.getKafka().getTopic().getIncoming().getDltTopic(),
+                    kafkaProducerService,
+                    MAIL_NOTIFICATION_FAILED_EVENT_TYPE,
+                    exception,
+                    record);
+        }
     }
 
     String getPasswordResetEmailBody(
@@ -83,15 +108,11 @@ public class AuthNotificationService {
         UserSummary userSummary = getUserSummary(authEvent);
         VerificationTokenSummary verificationTokenSummary = getVerificationTokenSummary(authEvent);
 
-        String emailBody = getEmailVerificationEmailBody(userSummary, verificationTokenSummary);
+        String messageBody = getEmailVerificationEmailBody(userSummary, verificationTokenSummary);
         if (log.isTraceEnabled()) {
-            log.trace("Email Body=[{}]", emailBody);
+            log.trace("Email Body=[{}]", messageBody);
         }
-        notificationDispatcher.sendEmail(EmailNotification.builder()
-                .to(userSummary.email())
-                .subject(VERIFY_EMAIL_SUBJECT)
-                .body(emailBody)
-                .build());
+        sendMailNotification(userSummary.email(), VERIFY_EMAIL_SUBJECT, messageBody, record, authEvent);
     }
 
     String getEmailVerificationEmailBody(

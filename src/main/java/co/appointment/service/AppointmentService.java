@@ -1,15 +1,18 @@
 package co.appointment.service;
 
 import static co.appointment.shared.constant.SharedConstants.APPOINTMENT_SYSTEM_EMAIL_FOOTER;
+import static co.appointment.shared.util.KafkaUtils.sendDLTEvent;
 import static co.appointment.shared.util.SharedObjectUtils.returnEmptyIfNullOrBlank;
 
 import co.appointment.channel.NotificationDispatcher;
 import co.appointment.channel.payload.EmailNotification;
 import co.appointment.config.AppConfigProperties;
+import co.appointment.kafka.KafkaProducerService;
 import co.appointment.service.grpc.client.GrpcAppointmentService;
 import co.appointment.service.grpc.client.GrpcAuthService;
 import co.appointment.service.grpc.client.GrpcBranchService;
 import co.appointment.shared.event.AppointmentEvent;
+import co.appointment.shared.event.DomainEvent;
 import co.appointment.shared.record.AppointmentSummary;
 import co.appointment.shared.record.BranchSummary;
 import co.appointment.shared.record.UserSummary;
@@ -32,6 +35,8 @@ public class AppointmentService {
     private final GrpcAuthService grpcAuthService;
     private final AppConfigProperties configProperties;
     private final NotificationDispatcher notificationDispatcher;
+    private final KafkaProducerService kafkaProducerService;
+    public static final String MAIL_NOTIFICATION_FAILED_EVENT_TYPE = "notificationMailFailed";
 
     public void handlePendingConfirmation(
             final ConsumerRecord<String, byte[]> record, final String eventType, final String xCorrelationId) {
@@ -46,20 +51,31 @@ public class AppointmentService {
                 configProperties.getMessageTemplate().getPendingConfirmationTemplate(),
                 eventType);
 
-        sendMailNotification(appointmentEvent.getReferenceNo(), userSummary.email(), record, messageBody);
+        sendMailNotification(
+                appointmentEvent.getReferenceNo(), userSummary.email(), record, messageBody, appointmentEvent);
     }
-    private void sendMailNotification(final String referenceNo,
-                                      final String toEmailAddress,
-                                      final ConsumerRecord<String, byte[]> record,
-                                      final String messageBody) {
+
+    private <T extends DomainEvent> void sendMailNotification(
+            final String referenceNo,
+            final String toEmailAddress,
+            final ConsumerRecord<String, byte[]> record,
+            final String messageBody,
+            final T event) {
         try {
             notificationDispatcher.sendEmail(EmailNotification.builder()
-                            .to(toEmailAddress)
-                            .subject(getMessageSubject(referenceNo))
-                            .body(messageBody)
+                    .to(toEmailAddress)
+                    .subject(getMessageSubject(referenceNo))
+                    .body(messageBody)
                     .build());
         } catch (Exception exception) {
-            //TODO:DLT
+            log.error(exception.getMessage(), exception);
+            sendDLTEvent(
+                    event,
+                    configProperties.getKafka().getTopic().getIncoming().getDltTopic(),
+                    kafkaProducerService,
+                    MAIL_NOTIFICATION_FAILED_EVENT_TYPE,
+                    exception,
+                    record);
         }
     }
 
@@ -76,10 +92,8 @@ public class AppointmentService {
                 configProperties.getMessageTemplate().getConfirmedTemplate(),
                 eventType);
 
-        sendMailNotification(appointmentEvent.getReferenceNo(),
-                userSummary.email(),
-                record,
-                messageBody);
+        sendMailNotification(
+                appointmentEvent.getReferenceNo(), userSummary.email(), record, messageBody, appointmentEvent);
     }
 
     static String getMessageSubject(final String referenceNo) {
@@ -107,10 +121,8 @@ public class AppointmentService {
         if (log.isTraceEnabled()) {
             log.trace("Event Type=[{}] message Body=[{}]", eventType, messageBody);
         }
-        sendMailNotification(appointmentEvent.getReferenceNo(),
-                userSummary.email(),
-                record,
-                messageBody);
+        sendMailNotification(
+                appointmentEvent.getReferenceNo(), userSummary.email(), record, messageBody, appointmentEvent);
     }
 
     String getMessageBody(
