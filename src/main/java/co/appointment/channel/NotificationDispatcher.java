@@ -5,12 +5,11 @@ import co.appointment.channel.payload.EmailNotification;
 import co.appointment.channel.payload.NotificationBase;
 import co.appointment.channel.payload.SMSNotification;
 import co.appointment.channel.payload.WhatsAppNotification;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
