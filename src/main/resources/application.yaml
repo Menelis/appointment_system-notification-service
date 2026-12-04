@@ -17,7 +17,7 @@ spring:
   config:
     activate:
       on-profile: "!test & !integration & !local"
-    import: http://localhost:8888
+    import: configserver:http://localhost:8888
 
 server:
   port: 9007
