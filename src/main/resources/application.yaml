@@ -17,7 +17,20 @@ spring:
   config:
     activate:
       on-profile: "!test & !integration & !local"
-    import: configserver:http://localhost:8888
+    import:
+      - configserver:http://localhost:8888
+      - vault://secret/appointment-system/shared/dev
+
+  cloud:
+    vault:
+      uri: http://localhost:8200
+      authentication: TOKEN
+      token: ${VAULT_TOKEN}
+      kv:
+        enabled: true
+        backend: secret
+        default-context: ""
+        application-name: ""
 
 server:
   port: 9007
