@@ -25,7 +25,6 @@ import org.springframework.util.StringUtils;
 public class KafkaConsumer {
 
     private final AppointmentService appointmentService;
-    private final AuthNotificationService authNotificationService;
 
     @KafkaListener(
             topics = "${app.kafka.topic.incoming.topic-name}",
@@ -69,8 +68,6 @@ public class KafkaConsumer {
                 appointmentService.handlePendingConfirmation(record, eventType, xCorrelationId);
             case BOOKING_CONFIRMED_EVENT -> appointmentService.handleConfirmed(record, eventType, xCorrelationId);
             case BOOKING_CANCELLED_EVENT -> appointmentService.handleCancellation(record, eventType, xCorrelationId);
-            case PASSWORD_RESET_EVENT -> authNotificationService.handlePasswordReset(record, xCorrelationId);
-            case VERIFY_EMAIL_EVENT -> authNotificationService.handleVerifyEmail(record, xCorrelationId);
             default -> throw new IllegalStateException("Unsupported event Type=[%s]".formatted(eventType));
         }
     }
