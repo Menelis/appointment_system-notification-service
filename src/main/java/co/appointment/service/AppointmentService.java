@@ -2,6 +2,7 @@ package co.appointment.service;
 
 import static co.appointment.shared.constant.SharedConstants.APPOINTMENT_SYSTEM_EMAIL_FOOTER;
 import static co.appointment.shared.util.KafkaUtils.sendDLTEvent;
+import static co.appointment.shared.util.SharedObjectUtils.mapFromKeyCloakUserInfo;
 import static co.appointment.shared.util.SharedObjectUtils.returnEmptyIfNullOrBlank;
 
 import co.appointment.channel.NotificationDispatcher;
@@ -9,12 +10,12 @@ import co.appointment.channel.payload.EmailNotification;
 import co.appointment.config.AppConfigProperties;
 import co.appointment.kafka.KafkaProducerService;
 import co.appointment.service.grpc.client.GrpcAppointmentService;
-import co.appointment.service.grpc.client.GrpcAuthService;
 import co.appointment.service.grpc.client.GrpcBranchService;
 import co.appointment.shared.event.AppointmentEvent;
 import co.appointment.shared.event.DomainEvent;
 import co.appointment.shared.record.AppointmentSummary;
 import co.appointment.shared.record.BranchSummary;
+import co.appointment.shared.record.KeycloakUserSummary;
 import co.appointment.shared.record.UserSummary;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -32,10 +33,10 @@ public class AppointmentService {
     private final JsonMapper jsonMapper;
     private final GrpcBranchService grpcBranchService;
     private final GrpcAppointmentService grpcAppointmentService;
-    private final GrpcAuthService grpcAuthService;
     private final AppConfigProperties configProperties;
     private final NotificationDispatcher notificationDispatcher;
     private final KafkaProducerService kafkaProducerService;
+    private final KeycloakAdminService keycloakAdminService;
     public static final String MAIL_NOTIFICATION_FAILED_EVENT_TYPE = "notificationMailFailed";
 
     public void handlePendingConfirmation(
@@ -200,10 +201,10 @@ public class AppointmentService {
     }
 
     UserSummary getUserSummary(final UUID userId, final String eventType) {
-        UserSummary userSummary = grpcAuthService.getUserById(userId);
+        KeycloakUserSummary keycloakUserSummary = keycloakAdminService.getUserInfo(userId.toString());
         if (log.isTraceEnabled()) {
-            log.trace("Event Type=[{}] User Summary=[{}]", eventType, userSummary);
+            log.trace("Event Type=[{}] Keycloak User Summary=[{}]", eventType, keycloakUserSummary);
         }
-        return userSummary;
+        return mapFromKeyCloakUserInfo(keycloakUserSummary);
     }
 }
