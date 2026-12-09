@@ -1,15 +1,6 @@
 package co.appointment.kafka;
 
-import static co.appointment.shared.constant.EventTypeConstants.BOOKING_CANCELLED_EVENT;
-import static co.appointment.shared.constant.EventTypeConstants.BOOKING_CONFIRMED_EVENT;
-import static co.appointment.shared.constant.EventTypeConstants.BOOKING_PENDING_CONFIRMATION_EVENT;
-import static co.appointment.shared.constant.EventTypeConstants.EVENT_TYPE;
-import static co.appointment.shared.constant.EventTypeConstants.PASSWORD_RESET_EVENT;
-import static co.appointment.shared.constant.EventTypeConstants.VERIFY_EMAIL_EVENT;
-import static co.appointment.shared.constant.SharedConstants.X_CORRELATION_ID;
-
 import co.appointment.service.AppointmentService;
-import co.appointment.service.AuthNotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -18,6 +9,12 @@ import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+
+import static co.appointment.shared.constant.EventTypeConstants.BOOKING_CONFIRMED_EVENT;
+import static co.appointment.shared.constant.EventTypeConstants.EVENT_TYPE;
+import static co.appointment.shared.constant.EventTypeConstants.BOOKING_PENDING_CONFIRMATION_EVENT;
+import static co.appointment.shared.constant.EventTypeConstants.BOOKING_CANCELLED_EVENT;
+import static co.appointment.shared.constant.SharedConstants.X_CORRELATION_ID;
 
 @RequiredArgsConstructor
 @Service
