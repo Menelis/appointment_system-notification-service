@@ -1,5 +1,6 @@
 package co.appointment.config;
 
+import co.appointment.shared.dto.WebClient;
 import java.util.List;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -12,6 +13,7 @@ public class AppConfigProperties {
     private MailSettings mail;
     private MessageTemplateSetting messageTemplate;
     private String appUrl;
+    private WebClient keycloakAdmin;
 
     @Data
     public static class KafkaSettings {
