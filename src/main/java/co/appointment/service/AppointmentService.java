@@ -63,9 +63,17 @@ public class AppointmentService {
             final String messageBody,
             final T event) {
         try {
+            String messageSubject = getMessageSubject(referenceNo);
+            if (log.isTraceEnabled()) {
+                log.trace(
+                        "Sending mail notification to=[{}], subject=[{}] and body=[{}]",
+                        toEmailAddress,
+                        messageSubject,
+                        messageBody);
+            }
             notificationDispatcher.sendEmail(EmailNotification.builder()
                     .to(toEmailAddress)
-                    .subject(getMessageSubject(referenceNo))
+                    .subject(messageSubject)
                     .body(messageBody)
                     .build());
         } catch (Exception exception) {
