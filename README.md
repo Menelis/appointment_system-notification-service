@@ -16,19 +16,15 @@ Appointment system notification service responsible for consuming asynchronous e
   * **`BOOKING_PENDING_CONFIRMATION_EVENT`** — Triggers a pending confirmation notification email.
   * **`BOOKING_CONFIRMED_EVENT`** — Triggers a booking confirmation notification email.
   * **`BOOKING_CANCELLED_EVENT`** — Triggers a booking cancellation notification email including the cancellation reason.
-  * **`PASSWORD_RESET_EVENT`** — Triggers a password reset email with a tokenized recovery link.
-  * **`VERIFY_EMAIL_EVENT`** — Triggers an account verification email with a tokenized confirmation link.
-
+ 
 ### 2. Inter-Service Data Enrichment via gRPC
 Because incoming Kafka events carry lightweight identifiers (`referenceNo`, `email`, `tokenType`), the service queries upstream microservices via gRPC to hydrate full notification context before rendering templates:
 * **Appointment Service (`GrpcAppointmentService`):** Fetches appointment details (`appointmentDate`, time slot, status, `branchId`, `customerId`, and `cancellationReason`) by reference number.
 * **Branch Service (`GrpcBranchService`):** Retrieves branch details (branch name, physical address, email, landline, and fax number) to include in appointment emails.
-* **Auth Service (`GrpcAuthService`):** Looks up user profiles (full name and email address) by user ID or email, and fetches active verification tokens for authentication workflows.
 
-### 3. Templated Email Dispatch (`AppointmentService` & `AuthNotificationService`)
+### 3. Templated Email Dispatch (`AppointmentService`)
 * Formats HTML email bodies dynamically using externalized templates from `AppConfigProperties` alongside standardized system footers and branch contact blocks.
 * **Appointment Notifications:** Sends emails with subject `Appointment - <referenceNo>`, formatting slot windows (`slotStart - slotEnd`, defaulting to `"Any time"` when unspecified) and branch contact details.
-* **Authentication Notifications:** Generates deep links to `${app.url}/account/reset-password` and `${app.url}/account/confirm-email` embedded with the user's email and verification token.
 
 ### 4. Dead Letter Topic (DLT) Error Handling (`KafkaProducerService`)
 * Wraps email dispatch calls (`NotificationDispatcher.sendEmail`) in both `AppointmentService` and `AuthNotificationService` to prevent transient or permanent SMTP failures from blocking consumer offset progression.

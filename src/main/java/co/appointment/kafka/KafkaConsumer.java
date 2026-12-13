@@ -1,15 +1,6 @@
 package co.appointment.kafka;
 
-import static co.appointment.shared.constant.EventTypeConstants.BOOKING_CANCELLED_EVENT;
-import static co.appointment.shared.constant.EventTypeConstants.BOOKING_CONFIRMED_EVENT;
-import static co.appointment.shared.constant.EventTypeConstants.BOOKING_PENDING_CONFIRMATION_EVENT;
-import static co.appointment.shared.constant.EventTypeConstants.EVENT_TYPE;
-import static co.appointment.shared.constant.EventTypeConstants.PASSWORD_RESET_EVENT;
-import static co.appointment.shared.constant.EventTypeConstants.VERIFY_EMAIL_EVENT;
-import static co.appointment.shared.constant.SharedConstants.X_CORRELATION_ID;
-
 import co.appointment.service.AppointmentService;
-import co.appointment.service.AuthNotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -19,13 +10,18 @@ import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import static co.appointment.shared.constant.EventTypeConstants.BOOKING_CONFIRMED_EVENT;
+import static co.appointment.shared.constant.EventTypeConstants.EVENT_TYPE;
+import static co.appointment.shared.constant.EventTypeConstants.BOOKING_PENDING_CONFIRMATION_EVENT;
+import static co.appointment.shared.constant.EventTypeConstants.BOOKING_CANCELLED_EVENT;
+import static co.appointment.shared.constant.SharedConstants.X_CORRELATION_ID;
+
 @RequiredArgsConstructor
 @Service
 @Slf4j
 public class KafkaConsumer {
 
     private final AppointmentService appointmentService;
-    private final AuthNotificationService authNotificationService;
 
     @KafkaListener(
             topics = "${app.kafka.topic.incoming.topic-name}",
@@ -69,8 +65,6 @@ public class KafkaConsumer {
                 appointmentService.handlePendingConfirmation(record, eventType, xCorrelationId);
             case BOOKING_CONFIRMED_EVENT -> appointmentService.handleConfirmed(record, eventType, xCorrelationId);
             case BOOKING_CANCELLED_EVENT -> appointmentService.handleCancellation(record, eventType, xCorrelationId);
-            case PASSWORD_RESET_EVENT -> authNotificationService.handlePasswordReset(record, xCorrelationId);
-            case VERIFY_EMAIL_EVENT -> authNotificationService.handleVerifyEmail(record, xCorrelationId);
             default -> throw new IllegalStateException("Unsupported event Type=[%s]".formatted(eventType));
         }
     }
