@@ -19,11 +19,11 @@ spring:
       on-profile: "!test & !integration & !local"
     import:
       - configserver:http://localhost:8888
-      - vault://secret/appointment-system/shared/dev
+      - vault://secret/appointment-system/shared/${SPRING_CLOUD_CONFIG_LABEL}
 
   cloud:
     vault:
-      uri: http://localhost:8200
+      uri: ${VAULT_URI}
       authentication: TOKEN
       token: ${VAULT_TOKEN}
       kv:
